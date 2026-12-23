@@ -23,3 +23,22 @@ header{display:flex;justify-content:space-between;align-items:center;gap:1rem;ma
  #menu a b{font-size:1rem}
  main{margin-left:13rem;padding:2rem}
 }
+:root{--orange:#d98b4a}
+.barre,.duo{display:flex;gap:.4rem;flex-wrap:wrap}
+.barre{margin-bottom:.75rem}
+.barre button{padding:.4rem .7rem}
+.tetes{display:flex;padding-left:2.5rem;font-size:.8rem;color:var(--doux);text-align:center}
+.tetes span{flex:1}
+.grille{display:flex;height:65vh;overflow-y:auto;background:var(--carte);border-radius:12px}
+.heures{width:2.5rem;flex:none;font-size:.65rem;color:var(--doux);text-align:center}
+.heures span{display:block;height:48px}
+.col{flex:1;position:relative;height:1152px;border-left:1px solid var(--trait);background:repeating-linear-gradient(transparent 0 47px,var(--trait) 47px 48px)}
+.bloc{position:absolute;overflow:hidden;padding:2px 4px;border-radius:6px;background:var(--c);color:#070b16;font-size:.7rem;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border:1px solid var(--fond)}
+.bloc b,.bloc small{display:block}
+.bloc i{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;background:#0003}
+dialog{margin:auto;width:min(24rem,94vw);max-height:90vh;padding:1.25rem;background:var(--fond);color:var(--texte);border:1px solid var(--trait);border-radius:14px}
+dialog::backdrop{background:#000a}
+dialog form{display:grid;gap:.7rem}
+dialog input,select{font:inherit;width:100%;min-width:0;padding:.6rem;border-radius:10px;border:1px solid var(--trait);background:var(--carte);color:var(--texte)}
+.duo label{flex:1}
+.err{color:#ff9bb0;font-size:.85rem}

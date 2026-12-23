@@ -1,3 +1,125 @@
-SECTIONS.push({ id: 'calendrier', nom: 'Calendrier', icone: '▦', couleur: 'mauve',
-  afficher(zone) { zone.innerHTML = '<p class="vide">Le calendrier arrive à l’étape 2.</p>'; }
-});
+(() => {
+const TYPES = { cours:['Cours','bleu'], rdv:['Rendez-vous','mauve'], quart:['Quart de travail','kaki'],
+  rappel:['Rappel','doux'], examen:['Examen','bourgogne'], remise:['Remise','orange'] };
+const H = 48; // pixels par heure
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const jour = s => new Date(s + 'T12:00');
+const plus = (s, n) => { const d = jour(s); d.setDate(d.getDate() + n); return iso(d); };
+const min = t => +t.slice(0,2) * 60 + +t.slice(3,5);
+const heure = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const net = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const a_lieu = (e, j) => e.date === j || (e.jusqu && j > e.date && j <= e.jusqu && jour(j).getDay() === jour(e.date).getDay());
+
+let vue = innerWidth < 800 ? 1 : 7, ref = iso(new Date()), liste = [], zone, defile = 7 * H;
+
+const dlg = document.createElement('dialog');
+dlg.innerHTML = `<form method="dialog">
+ <label>Titre<input name="titre" required></label>
+ <label>Type<select name="type">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+ <label>Cours (facultatif)<input name="cours"></label>
+ <label>Date<input name="date" type="date" required></label>
+ <div class="duo"><label>Début<input name="debut" type="time" required></label><label>Fin<input name="fin" type="time" required></label></div>
+ <label>Répéter chaque semaine jusqu’au<input name="jusqu" type="date"></label>
+ <p class="err" role="alert"></p>
+ <div class="duo"><button value="ok">Enregistrer</button><button value="suppr" class="discret" formnovalidate>Supprimer</button><button value="non" class="discret" formnovalidate>Annuler</button></div>
+</form>`;
+document.body.append(dlg);
+const f = dlg.querySelector('form');
+let courant;
+
+function ouvrir(e) {
+  courant = e;
+  for (const c of ['titre','type','cours','date','debut','fin','jusqu']) f.elements[c].value = e[c] || (c === 'type' ? 'cours' : '');
+  f.querySelector('[value=suppr]').hidden = !e.id;
+  f.querySelector('.err').textContent = '';
+  dlg.showModal();
+}
+f.onsubmit = async ev => {
+  const action = ev.submitter.value;
+  if (action === 'non') return;
+  ev.preventDefault();
+  const err = f.querySelector('.err');
+  if (action === 'suppr') {
+    if (ev.submitter.dataset.sur !== courant.id) { ev.submitter.dataset.sur = courant.id; err.textContent = 'Touche encore « Supprimer » pour confirmer (toute la série si répété).'; return; }
+    return finir(await db.from('elements').delete().eq('id', courant.id));
+  }
+  const v = Object.fromEntries(new FormData(f));
+  v.cours = v.cours || null; v.jusqu = v.jusqu || null;
+  if (v.fin <= v.debut) { err.textContent = 'La fin doit être après le début.'; return; }
+  finir(await (courant.id ? db.from('elements').update(v).eq('id', courant.id) : db.from('elements').insert(v)));
+};
+function finir({ error }) {
+  if (error) { f.querySelector('.err').textContent = error.message; return; }
+  dlg.close(); charger();
+}
+
+async function charger() {
+  const { data, error } = await db.from('elements').select('*');
+  if (error) { zone.innerHTML = `<p class="vide">Erreur : ${net(error.message)} (as-tu exécuté le fichier SQL ?)</p>`; return; }
+  liste = data; dessiner();
+}
+
+function dessiner() {
+  const depart = vue === 7 ? plus(ref, -((jour(ref).getDay() + 6) % 7)) : ref; // lundi
+  const jours = [...Array(vue)].map((_, i) => plus(depart, i));
+  const nom = j => jour(j).toLocaleDateString('fr-CA', vue === 7 ? { weekday:'narrow', day:'numeric' } : { weekday:'long', day:'numeric', month:'long' });
+  zone.innerHTML = `<div class="barre">
+    <button data-n="-1" aria-label="Précédent">‹</button><button data-n="0">Auj.</button><button data-n="1" aria-label="Suivant">›</button>
+    <button data-v="${vue === 7 ? 1 : 7}">${vue === 7 ? 'Jour' : 'Semaine'}</button><button data-ajout>+ Ajouter</button></div>
+   <div class="tetes">${jours.map(j => `<span>${nom(j)}</span>`).join('')}</div>
+   <div class="grille"><div class="heures">${[...Array(24)].map((_, h) => `<span>${h} h</span>`).join('')}</div>
+   ${jours.map(j => `<div class="col" data-j="${j}">${blocs(j)}</div>`).join('')}</div>`;
+  const g = zone.querySelector('.grille');
+  g.scrollTop = defile; g.onscroll = () => defile = g.scrollTop;
+  zone.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { ref = +b.dataset.n ? plus(ref, b.dataset.n * vue) : iso(new Date()); dessiner(); });
+  zone.querySelector('[data-v]').onclick = ev => { vue = +ev.target.dataset.v; dessiner(); };
+  zone.querySelector('[data-ajout]').onclick = () => ouvrir({ date: ref, debut:'09:00', fin:'10:00' });
+  zone.querySelectorAll('.col').forEach(c => c.onclick = ev => {
+    if (ev.target !== c) return;
+    const m = Math.min(Math.floor(ev.offsetY / H * 2) * 30, 1380);
+    ouvrir({ date: c.dataset.j, debut: heure(m), fin: heure(m + 59) });
+  });
+  zone.querySelectorAll('.bloc').forEach(glisser);
+}
+
+function blocs(j) {
+  const fins = []; // une voie par chevauchement
+  const l = liste.filter(e => a_lieu(e, j)).sort((a, b) => min(a.debut) - min(b.debut))
+    .map(e => { let v = fins.findIndex(x => x <= min(e.debut)); if (v < 0) v = fins.length; fins[v] = min(e.fin); return [e, v]; });
+  return l.map(([e, v]) => `<div class="bloc" data-id="${e.id}" style="--c:var(--${TYPES[e.type][1]});top:${min(e.debut)/60*H}px;height:${Math.max((min(e.fin)-min(e.debut))/60*H, 20)}px;left:${v/fins.length*100}%;width:${100/fins.length}%">
+    <b>${net(e.titre)}</b><small>${e.debut.slice(0,5)}–${e.fin.slice(0,5)}</small><i></i></div>`).join('');
+}
+
+function glisser(el) {
+  el.onpointerdown = d => {
+    const e = liste.find(x => x.id === el.dataset.id), etire = d.target.tagName === 'I';
+    const col = el.parentElement, j0 = col.dataset.j, duree = min(e.fin) - min(e.debut);
+    let debut = min(e.debut), fin = min(e.fin), j = j0, bouge = false;
+    el.setPointerCapture(d.pointerId);
+    el.onpointermove = m => {
+      if (Math.hypot(m.clientX - d.clientX, m.clientY - d.clientY) < 6 && !bouge) return;
+      bouge = true;
+      const delta = Math.round((m.clientY - d.clientY) / H * 4) * 15;
+      if (etire) fin = Math.min(Math.max(min(e.fin) + delta, debut + 15), 1439);
+      else {
+        debut = Math.min(Math.max(min(e.debut) + delta, 0), 1439 - duree); fin = debut + duree;
+        const c = document.elementsFromPoint(m.clientX, m.clientY).find(x => x.classList.contains('col'));
+        if (c) { j = c.dataset.j; if (c !== el.parentElement) { c.append(el); el.setPointerCapture(d.pointerId); } }
+      }
+      el.style.top = debut / 60 * H + 'px'; el.style.height = (fin - debut) / 60 * H + 'px';
+    };
+    el.onpointercancel = () => dessiner();
+    el.onpointerup = async () => {
+      el.onpointermove = el.onpointerup = null;
+      if (!bouge) return ouvrir(e);
+      const ecart = Math.round((jour(j) - jour(j0)) / 864e5);
+      const { error } = await db.from('elements').update({ debut: heure(debut), fin: heure(fin), date: plus(e.date, ecart) }).eq('id', e.id);
+      if (error) alert('Non enregistré : ' + error.message);
+      charger();
+    };
+  };
+}
+
+SECTIONS.push({ id:'calendrier', nom:'Calendrier', icone:'▦', couleur:'mauve',
+  afficher(z) { zone = document.createElement('div'); z.replaceChildren(zone); charger(); } });
+})();
