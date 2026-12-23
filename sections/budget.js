@@ -1,7 +1,7 @@
 (() => {
 const DEPART = ['Épicerie','Restaurant','Transport','Logement','Abonnements','École','Loisirs','Santé','Paie','Autre'];
 const argent = n => (n / 100).toLocaleString('fr-CA', { style:'currency', currency:'CAD' }); // n en cents
-let zone, cats = [], trans = [], mois = iso(new Date()).slice(0, 7);
+let zone, cats = [], trans = [], mois;
 const decaler = (m, n) => { const d = midi(m + '-01'); d.setMonth(d.getMonth() + n); return iso(d).slice(0, 7); };
 
 // opérations d'un mois, abonnements compris
@@ -59,6 +59,7 @@ f.onsubmit = async ev => {
 };
 
 async function charger() {
+  mois ||= iso(new Date()).slice(0, 7);
   let [c, t] = await Promise.all([db.from('categories').select('*').order('nom'), db.from('transactions').select('*')]);
   const error = c.error || t.error;
   if (error) { zone.innerHTML = `<p class="vide">Erreur : ${net(error.message)} (fichier 010 exécuté ?)</p>`; return; }
