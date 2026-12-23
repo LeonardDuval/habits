@@ -39,6 +39,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:1rem;ma
 dialog{margin:auto;width:min(24rem,94vw);max-height:90vh;padding:1.25rem;background:var(--fond);color:var(--texte);border:1px solid var(--trait);border-radius:14px}
 dialog::backdrop{background:#000a}
 dialog form{display:grid;gap:.7rem}
-dialog input,select{font:inherit;width:100%;min-width:0;padding:.6rem;border-radius:10px;border:1px solid var(--trait);background:var(--carte);color:var(--texte)}
+dialog input,dialog textarea,select{font:inherit;width:100%;min-width:0;padding:.6rem;border-radius:10px;border:1px solid var(--trait);background:var(--carte);color:var(--texte)}
 .duo label{flex:1}
 .err{color:#ff9bb0;font-size:.85rem}
+.tetes span{min-width:0;font-size:clamp(.55rem,2.6vw,.8rem);overflow-wrap:anywhere}

@@ -20,6 +20,7 @@ dlg.innerHTML = `<form method="dialog">
  <label>Date<input name="date" type="date" required></label>
  <div class="duo"><label>Début<input name="debut" type="time" required></label><label>Fin<input name="fin" type="time" required></label></div>
  <label>Répéter chaque semaine jusqu’au<input name="jusqu" type="date"></label>
+ <label>Commentaire<textarea name="note" rows="3"></textarea></label>
  <p class="err" role="alert"></p>
  <div class="duo"><button value="ok">Enregistrer</button><button value="suppr" class="discret" formnovalidate>Supprimer</button><button value="non" class="discret" formnovalidate>Annuler</button></div>
 </form>`;
@@ -29,7 +30,7 @@ let courant;
 
 function ouvrir(e) {
   courant = e;
-  for (const c of ['titre','type','cours','date','debut','fin','jusqu']) f.elements[c].value = e[c] || (c === 'type' ? 'cours' : '');
+  for (const c of ['titre','type','cours','date','debut','fin','jusqu','note']) f.elements[c].value = e[c] || (c === 'type' ? 'cours' : '');
   f.querySelector('[value=suppr]').hidden = !e.id;
   f.querySelector('.err').textContent = '';
   dlg.showModal();
@@ -44,7 +45,7 @@ f.onsubmit = async ev => {
     return finir(await db.from('elements').delete().eq('id', courant.id));
   }
   const v = Object.fromEntries(new FormData(f));
-  v.cours = v.cours || null; v.jusqu = v.jusqu || null;
+  v.cours = v.cours || null; v.note = v.note.trim() || null; v.jusqu = v.jusqu || null;
   if (v.fin <= v.debut) { err.textContent = 'La fin doit être après le début.'; return; }
   finir(await (courant.id ? db.from('elements').update(v).eq('id', courant.id) : db.from('elements').insert(v)));
 };
@@ -62,7 +63,7 @@ async function charger() {
 function dessiner() {
   const depart = vue === 7 ? plus(ref, -((jour(ref).getDay() + 6) % 7)) : ref; // lundi
   const jours = [...Array(vue)].map((_, i) => plus(depart, i));
-  const nom = j => jour(j).toLocaleDateString('fr-CA', vue === 7 ? { weekday:'narrow', day:'numeric' } : { weekday:'long', day:'numeric', month:'long' });
+  const nom = j => jour(j).toLocaleDateString('fr-CA', { weekday:'long', day:'numeric', month:'long' });
   zone.innerHTML = `<div class="barre">
     <button data-n="-1" aria-label="Précédent">‹</button><button data-n="0">Auj.</button><button data-n="1" aria-label="Suivant">›</button>
     <button data-v="${vue === 7 ? 1 : 7}">${vue === 7 ? 'Jour' : 'Semaine'}</button><button data-ajout>+ Ajouter</button></div>
@@ -87,7 +88,7 @@ function blocs(j) {
   const l = liste.filter(e => a_lieu(e, j)).sort((a, b) => min(a.debut) - min(b.debut))
     .map(e => { let v = fins.findIndex(x => x <= min(e.debut)); if (v < 0) v = fins.length; fins[v] = min(e.fin); return [e, v]; });
   return l.map(([e, v]) => `<div class="bloc" data-id="${e.id}" style="--c:var(--${TYPES[e.type][1]});top:${min(e.debut)/60*H}px;height:${Math.max((min(e.fin)-min(e.debut))/60*H, 20)}px;left:${v/fins.length*100}%;width:${100/fins.length}%">
-    <b>${net(e.titre)}</b><small>${e.debut.slice(0,5)}–${e.fin.slice(0,5)}</small><i></i></div>`).join('');
+    <b>${e.note ? '<span aria-label="Contient une note">📝</span> ' : ''}${net(e.titre)}</b><small>${e.debut.slice(0,5)}–${e.fin.slice(0,5)}</small><i></i></div>`).join('');
 }
 
 function glisser(el) {
