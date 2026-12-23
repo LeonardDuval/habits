@@ -22,6 +22,8 @@ dlg.innerHTML = `<form method="dialog">
  <div class="duo heures-saisie"><label>Début<input name="debut" type="time" required></label><label>Fin<input name="fin" type="time" required></label></div>
  <label>Répéter chaque semaine jusqu’au<input name="jusqu" type="date"></label>
  <label>Commentaire<textarea name="note" rows="3"></textarea></label>
+ <fieldset><legend>Rappels</legend><div class="rappels"></div>
+  <div class="duo"><input name="xn" type="number" min="1" placeholder="Autre : x" aria-label="Nombre"><select name="xu" aria-label="Unité"><option value="1">minutes avant</option><option value="60">heures avant</option><option value="1440">jours avant</option></select></div></fieldset>
  <p class="err" role="alert"></p>
  <div class="duo"><button value="ok">Enregistrer</button><button value="suppr" class="discret" formnovalidate>Supprimer</button><button value="non" class="discret" formnovalidate>Annuler</button></div>
 </form>`;
@@ -48,6 +50,10 @@ function ouvrir(e, rappel = charger, seulement) {
   f.elements.type.innerHTML = Object.entries(TYPES).filter(([k]) => !seulement || seulement.includes(k)).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join('');
   for (const c of ['titre','type','cours','date','debut','fin','jusqu','note']) f.elements[c].value = e[c] || (c === 'type' ? 'cours' : '');
   champs(e.cours_id || '');
+  f.elements.xn.value = '';
+  const dit = m => m === 0 ? 'À l’heure' : m % 1440 === 0 ? `${m/1440} j` : m % 60 === 0 ? `${m/60} h` : `${m} min`;
+  f.querySelector('.rappels').innerHTML = [...new Set([0, 10, 30, 60, 1440, ...(e.rappels || [])])].sort((a, b) => a - b)
+    .map(m => `<label><input type="checkbox" name="r" value="${m}" ${e.rappels?.includes(m) ? 'checked' : ''}> ${dit(m)}</label>`).join('');
   f.querySelector('[value=suppr]').hidden = !e.id;
   f.querySelector('.err').textContent = '';
   dlg.showModal();
@@ -61,7 +67,10 @@ f.onsubmit = async ev => {
     if (ev.submitter.dataset.sur !== courant.id) { ev.submitter.dataset.sur = courant.id; err.textContent = 'Touche encore « Supprimer » pour confirmer (toute la série si répété).'; return; }
     return finir(await db.from('elements').delete().eq('id', courant.id));
   }
-  const v = Object.fromEntries(new FormData(f));
+  const donnees = new FormData(f), v = Object.fromEntries(donnees);
+  v.rappels = donnees.getAll('r').map(Number);
+  if (v.xn > 0) v.rappels.push(Math.round(v.xn * v.xu));
+  v.rappels = [...new Set(v.rappels)]; delete v.r; delete v.xn; delete v.xu;
   v.cours = v.cours || null; v.note = v.note.trim() || null; v.jusqu = v.jusqu || null;
   v.cours_id = echeance(v.type) && v.cours_id || null;
   const c = liste.find(x => x.id === v.cours_id);

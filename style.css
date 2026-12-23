@@ -56,3 +56,8 @@ h2{font-size:1.05rem;margin:1.25rem 0 .5rem}
 .marque.examen{background:var(--bourgogne)}.marque.remise{background:#9a5518}
 .bloc.examen{color:#fff}
 .ligne{cursor:pointer}
+fieldset{border:1px solid var(--trait);border-radius:10px;padding:.6rem;min-width:0}
+.rappels{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.5rem}
+.rappels label{display:flex;align-items:center;gap:.3rem}
+dialog .rappels input{width:1.1rem;height:1.1rem}
+fieldset .duo>*{flex:1;width:0}
