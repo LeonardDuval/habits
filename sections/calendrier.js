@@ -99,13 +99,14 @@ async function charger() {
 function dessiner() {
   const depart = vue === 7 ? plus(ref, -((jour(ref).getDay() + 6) % 7)) : ref; // lundi
   const jours = [...Array(vue)].map((_, i) => plus(depart, i));
+  const maint = new Date(), auj = iso(maint), top = (maint.getHours() * 60 + maint.getMinutes()) / 60 * H;
   const nom = j => jour(j).toLocaleDateString('fr-CA', { weekday:'long', day:'numeric', month:'long' });
   zone.innerHTML = `<div class="barre">
     <button data-n="-1" aria-label="Précédent">‹</button><button data-n="0">Auj.</button><button data-n="1" aria-label="Suivant">›</button>
     <button data-v="${vue === 7 ? 1 : 7}">${vue === 7 ? 'Jour' : 'Semaine'}</button><button data-ajout>+ Ajouter</button></div>
-   <div class="tetes">${jours.map(j => `<span>${nom(j)}</span>`).join('')}</div>
+   <div class="tetes">${jours.map(j => `<span class="${j === auj ? 'auj' : ''}">${nom(j)}</span>`).join('')}</div>
    <div class="grille"><div class="heures">${[...Array(24)].map((_, h) => `<span>${h} h</span>`).join('')}</div>
-   ${jours.map(j => `<div class="col" data-j="${j}">${blocs(j)}</div>`).join('')}</div>`;
+   ${jours.map(j => `<div class="col${j === auj ? ' auj' : ''}" data-j="${j}">${blocs(j)}${j === auj ? `<div class="maintenant" style="top:${top}px"></div>` : ''}</div>`).join('')}</div>`;
   const g = zone.querySelector('.grille');
   g.scrollTop = defile; g.onscroll = () => defile = g.scrollTop;
   zone.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { ref = +b.dataset.n ? plus(ref, b.dataset.n * vue) : iso(new Date()); dessiner(); });
@@ -124,7 +125,8 @@ function blocs(j) {
   const l = liste.filter(e => a_lieu(e, j) && !lie(e)).sort((a, b) => min(a.debut) - min(b.debut))
     .map(e => { let v = fins.findIndex(x => x <= min(e.debut)); if (v < 0) v = fins.length; fins[v] = min(e.fin); return [e, v]; });
   const marque = x => `<span class="marque ${x.type}" data-ex="${x.id}">${x.type === 'examen' ? 'EXAMEN' : 'REMISE'} : ${net(x.titre)}${x.note ? ' 📝' : ''}</span>`;
-  return l.map(([e, v]) => `<div class="bloc ${e.type}" data-id="${e.id}" style="--c:var(--${TYPES[e.type][1]});top:${min(e.debut)/60*H}px;height:${Math.max((min(e.fin)-min(e.debut))/60*H, 20)}px;left:${v/fins.length*100}%;width:${100/fins.length}%">
+  const d = new Date(), auj = iso(d), m = d.getHours() * 60 + d.getMinutes();
+  return l.map(([e, v]) => `<div class="bloc ${e.type}${j < auj || (j === auj && min(e.fin) <= m) ? ' passe' : ''}" data-id="${e.id}" style="--c:var(--${TYPES[e.type][1]});top:${min(e.debut)/60*H}px;height:${Math.max((min(e.fin)-min(e.debut))/60*H, 20)}px;left:${v/fins.length*100}%;width:${100/fins.length}%">
     <b>${e.note ? '<span aria-label="Contient une note">📝</span> ' : ''}${net(e.titre)}</b>${echeance(e.type) ? `<span class="marque ${e.type}">${e.type === 'examen' ? 'EXAMEN' : 'REMISE'}</span>` : ''}${liste.filter(x => x.date === j && x.cours_id === e.id && echeance(x.type)).map(marque).join('')}<small>${e.debut.slice(0,5)}–${e.fin.slice(0,5)}</small><i></i></div>`).join('');
 }
 

@@ -7,10 +7,30 @@ SECTIONS.push({ id:'aujourdhui', nom:'Accueil', titre:'Aujourd’hui', icone:'�
       .sort((a, b) => a.debut.localeCompare(b.debut));
     const suite = tout.filter(e => ['examen','remise'].includes(e.type) && !e.fait && e.date >= j).slice(0, 5);
     zone.innerHTML = `<p>${dateLongue(j)}</p>
-      <h2>Ta journée</h2>${jour.map(e => carte(e, `${e.debut.slice(0,5)}–${e.fin.slice(0,5)}`)).join('') || '<p class="vide">Rien de prévu.</p>'}
+      <h2>Ta journée</h2><div id="journee"></div>
       <h2>Prochaines échéances</h2>${suite.map(e => carte(e, `${dans(e.date)}, ${dateLongue(e.date)}`)).join('') || '<p class="vide">Aucune échéance.</p>'}
       <button class="discret" id="export">Exporter mes données</button> <button class="discret" id="notif">Activer les notifications</button> <button class="discret" id="lier">Lier Outlook</button> <button class="discret" id="sync">Synchroniser Outlook</button>
-      <p style="text-align:right;margin-top:2rem;font-size:.8rem;color:var(--doux);opacity:.75">Version 7.0</p>`;
+      <p style="text-align:right;margin-top:2rem;font-size:.8rem;color:var(--doux);opacity:.75">Version 8.0</p>`;
+    const enMin = t => +t.slice(0,2) * 60 + +t.slice(3,5);
+    const peindre = () => {
+      const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+      zone.querySelector('#journee').innerHTML = jour.map(e => {
+        const debut = enMin(e.debut), fin = enMin(e.fin), reste = fin - m;
+        let classe = '', texte = `${e.debut.slice(0,5)}–${e.fin.slice(0,5)}`;
+        if (reste <= 0) { classe = 'passe '; texte += ' · Terminé'; }
+        else if (m >= debut) {
+          classe = 'encours ';
+          texte += ` · En cours, encore ${reste >= 60 ? Math.floor(reste / 60) + ' h ' : ''}${reste % 60} min<progress max="${fin - debut}" value="${m - debut}"></progress>`;
+        }
+        return carte(e, texte).replace('class="ligne ', `class="ligne ${classe}`);
+      }).join('') || '<p class="vide">Rien de prévu.</p>';
+    };
+    peindre();
+    const minuterie = setInterval(() => {
+      if (!zone.isConnected) return clearInterval(minuterie);
+      if (iso(new Date()) !== j) return this.afficher(parent);
+      peindre();
+    }, 30000);
     const synchro = async () => {
       const { data, error } = await db.functions.invoke('outlook');
       if (error) return alert('Synchro impossible. Vérifie la fonction « outlook » (Logs).');
