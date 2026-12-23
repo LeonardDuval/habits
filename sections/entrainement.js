@@ -111,9 +111,10 @@ async function charger() {
 function dessiner() {
   const resume = s => [s.distance ? `${s.distance} km` : '', s.allure ? `${allureTexte(s.allure)}/km` : '',
     ...Object.entries(s.exos).map(([n, l]) => `${n} ${l.reduce((t, v) => t + v[0], 0)}`)].filter(Boolean).join(', ');
-  zone.innerHTML = `<div class="barre"><button data-a>+ Séance</button><button class="discret" data-x>+ Exercice</button>
+  zone.innerHTML = `<div class="barre"><button data-a>+ Séance</button><button class="discret" data-s>Statistiques</button><button class="discret" data-x>+ Exercice</button>
       <button class="discret" data-i>Importer mon Excel</button><input type="file" accept=".xlsx" hidden></div>
     ${seances.map(s => `<div class="ligne seance" data-d="${s.date}"><div><b>${dateLongue(s.date)} ${s.date.slice(0,4)}</b><small>${s.type}${resume(s) ? ' : ' + net(resume(s)) : ''}</small></div></div>`).join('') || '<p class="vide">Ajoute une séance ou importe ton Excel.</p>'}`;
+  zone.querySelector('[data-s]').onclick = () => statistiques(zone, seances, exos, dessiner);
   const champ = zone.querySelector('[type=file]');
   champ.onchange = () => champ.files[0] && importer(champ.files[0]);
   zone.querySelector('[data-i]').onclick = () => champ.click();
