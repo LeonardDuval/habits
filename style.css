@@ -62,3 +62,5 @@ fieldset{border:1px solid var(--trait);border-radius:10px;padding:.6rem;min-widt
 dialog .rappels input{width:1.1rem;height:1.1rem}
 fieldset .duo>*{flex:1;width:0}
 :root{--sarcelle:#4fb3bf}.ligne.outlook{border-color:var(--sarcelle)}
+.serie{display:flex;gap:.4rem;margin-bottom:.4rem}.serie input{flex:1;width:0}
+.ligne.seance{border-color:var(--kaki)}
