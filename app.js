@@ -38,9 +38,10 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const midi = s => new Date(s + 'T12:00');
 const dateLongue = s => midi(s).toLocaleDateString('fr-CA', { weekday:'long', day:'numeric', month:'long' });
 const dans = s => { const n = Math.round((midi(s) - midi(iso(new Date()))) / 864e5); return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : n > 0 ? `Dans ${n} jours` : `En retard de ${-n} j`; };
-const carte = (e, droite, avant = '') => `<div class="ligne ${e.type}${e.fait ? ' fait' : ''}">${avant}<div><b>${e.note ? '📝 ' : ''}${net(e.titre)}</b><small>${net(e.cours || '')} ${droite}</small>${e.note ? `<small>${net(e.note)}</small>` : ''}</div></div>`;
+const carte = (e, droite, avant = '') => `<div data-id="${e.id}" class="ligne ${e.type}${e.fait ? ' fait' : ''}">${avant}<div><b>${e.note ? '📝 ' : ''}${net(e.titre)}</b><small>${net(e.cours || '')} ${droite}</small>${e.note ? `<small>${net(e.note)}</small>` : ''}</div></div>`;
 async function lire(zone) {
   const { data, error } = await db.from('elements').select('*').order('date').order('debut');
   if (error) zone.innerHTML = `<p class="vide">Erreur : ${net(error.message)}</p>`;
+  data?.forEach(e => { const c = data.find(x => x.id === e.cours_id); if (c) Object.assign(e, { debut: c.debut, fin: c.fin, cours: c.titre }); });
   return data;
 }

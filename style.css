@@ -52,3 +52,7 @@ h2{font-size:1.05rem;margin:1.25rem 0 .5rem}
 .ajout{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
 .ajout input,.ajout select{flex:1 1 9rem;width:auto}
 [data-ajout]+*,.vide+button,.ligne+button{margin-top:1rem}
+.marque{display:block;margin:1px 0;padding:0 3px;border-radius:3px;font-weight:700;color:#fff;overflow-wrap:anywhere}
+.marque.examen{background:var(--bourgogne)}.marque.remise{background:#9a5518}
+.bloc.examen{color:#fff}
+.ligne{cursor:pointer}

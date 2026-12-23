@@ -18,7 +18,8 @@ dlg.innerHTML = `<form method="dialog">
  <label>Type<select name="type">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
  <label>Cours (facultatif)<input name="cours"></label>
  <label>Date<input name="date" type="date" required></label>
- <div class="duo"><label>Début<input name="debut" type="time" required></label><label>Fin<input name="fin" type="time" required></label></div>
+ <label>Pendant le cours<select name="cours_id"></select></label>
+ <div class="duo heures-saisie"><label>Début<input name="debut" type="time" required></label><label>Fin<input name="fin" type="time" required></label></div>
  <label>Répéter chaque semaine jusqu’au<input name="jusqu" type="date"></label>
  <label>Commentaire<textarea name="note" rows="3"></textarea></label>
  <p class="err" role="alert"></p>
@@ -26,11 +27,26 @@ dlg.innerHTML = `<form method="dialog">
 </form>`;
 document.body.append(dlg);
 const f = dlg.querySelector('form');
-let courant;
+let courant, apres;
+const echeance = t => t === 'examen' || t === 'remise';
+const lie = e => echeance(e.type) && liste.find(c => c.id === e.cours_id && a_lieu(c, e.date));
 
-function ouvrir(e) {
-  courant = e;
+function champs(choix = f.elements.cours_id.value) {
+  const ex = echeance(f.elements.type.value), date = f.elements.date.value, s = f.elements.cours_id;
+  s.innerHTML = '<option value="">Aucun (soir, fin de semaine…)</option>' + liste.filter(c => c.type === 'cours' && date && a_lieu(c, date))
+    .map(c => `<option value="${c.id}">${net(c.titre)} (${c.debut.slice(0,5)})</option>`).join('');
+  s.value = choix; if (s.selectedIndex < 0) s.value = '';
+  const lien = ex && s.value !== '';
+  s.parentElement.hidden = !ex;
+  for (const el of [f.querySelector('.heures-saisie'), f.elements.cours.parentElement, f.elements.jusqu.parentElement]) el.hidden = lien;
+}
+f.elements.type.onchange = f.elements.date.onchange = f.elements.cours_id.onchange = () => champs();
+
+
+function ouvrir(e, rappel = charger) {
+  courant = e; apres = rappel;
   for (const c of ['titre','type','cours','date','debut','fin','jusqu','note']) f.elements[c].value = e[c] || (c === 'type' ? 'cours' : '');
+  champs(e.cours_id || '');
   f.querySelector('[value=suppr]').hidden = !e.id;
   f.querySelector('.err').textContent = '';
   dlg.showModal();
@@ -46,12 +62,15 @@ f.onsubmit = async ev => {
   }
   const v = Object.fromEntries(new FormData(f));
   v.cours = v.cours || null; v.note = v.note.trim() || null; v.jusqu = v.jusqu || null;
+  v.cours_id = echeance(v.type) && v.cours_id || null;
+  const c = liste.find(x => x.id === v.cours_id);
+  if (c) Object.assign(v, { debut: c.debut, fin: c.fin, cours: c.titre, jusqu: null });
   if (v.fin <= v.debut) { err.textContent = 'La fin doit être après le début.'; return; }
   finir(await (courant.id ? db.from('elements').update(v).eq('id', courant.id) : db.from('elements').insert(v)));
 };
 function finir({ error }) {
   if (error) { f.querySelector('.err').textContent = error.message; return; }
-  dlg.close(); charger();
+  dlg.close(); apres();
 }
 
 async function charger() {
@@ -85,10 +104,11 @@ function dessiner() {
 
 function blocs(j) {
   const fins = []; // une voie par chevauchement
-  const l = liste.filter(e => a_lieu(e, j)).sort((a, b) => min(a.debut) - min(b.debut))
+  const l = liste.filter(e => a_lieu(e, j) && !lie(e)).sort((a, b) => min(a.debut) - min(b.debut))
     .map(e => { let v = fins.findIndex(x => x <= min(e.debut)); if (v < 0) v = fins.length; fins[v] = min(e.fin); return [e, v]; });
-  return l.map(([e, v]) => `<div class="bloc" data-id="${e.id}" style="--c:var(--${TYPES[e.type][1]});top:${min(e.debut)/60*H}px;height:${Math.max((min(e.fin)-min(e.debut))/60*H, 20)}px;left:${v/fins.length*100}%;width:${100/fins.length}%">
-    <b>${e.note ? '<span aria-label="Contient une note">📝</span> ' : ''}${net(e.titre)}</b><small>${e.debut.slice(0,5)}–${e.fin.slice(0,5)}</small><i></i></div>`).join('');
+  const marque = x => `<span class="marque ${x.type}" data-ex="${x.id}">${x.type === 'examen' ? 'EXAMEN' : 'REMISE'} : ${net(x.titre)}${x.note ? ' 📝' : ''}</span>`;
+  return l.map(([e, v]) => `<div class="bloc ${e.type}" data-id="${e.id}" style="--c:var(--${TYPES[e.type][1]});top:${min(e.debut)/60*H}px;height:${Math.max((min(e.fin)-min(e.debut))/60*H, 20)}px;left:${v/fins.length*100}%;width:${100/fins.length}%">
+    <b>${e.note ? '<span aria-label="Contient une note">📝</span> ' : ''}${net(e.titre)}</b>${echeance(e.type) ? `<span class="marque ${e.type}">${e.type === 'examen' ? 'EXAMEN' : 'REMISE'}</span>` : ''}${liste.filter(x => x.date === j && x.cours_id === e.id && echeance(x.type)).map(marque).join('')}<small>${e.debut.slice(0,5)}–${e.fin.slice(0,5)}</small><i></i></div>`).join('');
 }
 
 function glisser(el) {
@@ -112,7 +132,7 @@ function glisser(el) {
     el.onpointercancel = () => dessiner();
     el.onpointerup = async () => {
       el.onpointermove = el.onpointerup = null;
-      if (!bouge) return ouvrir(e);
+      if (!bouge) return ouvrir(liste.find(x => x.id === d.target.dataset.ex) || e);
       const ecart = Math.round((jour(j) - jour(j0)) / 864e5);
       const { error } = await db.from('elements').update({ debut: heure(debut), fin: heure(fin), date: plus(e.date, ecart) }).eq('id', e.id);
       if (error) alert('Non enregistré : ' + error.message);
@@ -120,6 +140,8 @@ function glisser(el) {
     };
   };
 }
+
+window.editer = (e, donnees, rappel) => { liste = donnees; ouvrir(e, rappel); };
 
 SECTIONS.push({ id:'calendrier', nom:'Calendrier', icone:'▦', couleur:'mauve',
   afficher(z) { zone = document.createElement('div'); z.replaceChildren(zone); charger(); } });
