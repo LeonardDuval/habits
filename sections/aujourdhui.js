@@ -10,7 +10,7 @@ SECTIONS.push({ id:'aujourdhui', nom:'Accueil', titre:'Aujourd’hui', icone:'�
       <h2>Ta journée</h2>${jour.map(e => carte(e, `${e.debut.slice(0,5)}–${e.fin.slice(0,5)}`)).join('') || '<p class="vide">Rien de prévu.</p>'}
       <h2>Prochaines échéances</h2>${suite.map(e => carte(e, `${dans(e.date)}, ${dateLongue(e.date)}`)).join('') || '<p class="vide">Aucune échéance.</p>'}
       <button class="discret" id="export">Exporter mes données</button> <button class="discret" id="notif">Activer les notifications</button> <button class="discret" id="lier">Lier Outlook</button> <button class="discret" id="sync">Synchroniser Outlook</button>
-      <p style="text-align:right;margin-top:2rem;font-size:.8rem;color:var(--doux);opacity:.75">Version 6.1</p>`;
+      <p style="text-align:right;margin-top:2rem;font-size:.8rem;color:var(--doux);opacity:.75">Version 7.1</p>`;
     const synchro = async () => {
       const { data, error } = await db.functions.invoke('outlook');
       if (error) return alert('Synchro impossible. Vérifie la fonction « outlook » (Logs).');
@@ -38,9 +38,9 @@ SECTIONS.push({ id:'aujourdhui', nom:'Accueil', titre:'Aujourd’hui', icone:'�
       } catch (err) { alert(err.message); }
     };
     zone.querySelector('#export').onclick = async () => {
-      const [s, x, c, t] = await Promise.all(['seances','exercices','categories','transactions'].map(n => db.from(n).select('*')));
+      const [s, x, c, t, fi] = await Promise.all(['seances','exercices','categories','transactions','fichiers'].map(n => db.from(n).select('*')));
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ elements: tout, seances: s.data, exercices: x.data, categories: c.data, transactions: t.data }, null, 2)], { type:'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ elements: tout, seances: s.data, exercices: x.data, categories: c.data, transactions: t.data, fichiers: fi.data }, null, 2)], { type:'application/json' }));
       a.download = `habits-${j}.json`; a.click();
     };
   }
