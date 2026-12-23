@@ -1,0 +1,25 @@
+:root{color-scheme:dark;--fond:#090d18;--carte:#121a30;--trait:#26335a;--texte:#eef1fa;--doux:#a3add0;--bleu:#4f7cff;--mauve:#a78bfa;--bourgogne:#a63a55;--kaki:#8f9a5b}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--fond);color:var(--texte);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+h1{font-size:1.75rem;letter-spacing:-.02em}
+#connexion{max-width:22rem;margin:auto;padding:18vh 1.25rem;display:grid;gap:1rem}
+label{display:grid;gap:.3rem;color:var(--doux)}
+input,button{font:inherit;border-radius:10px;border:1px solid var(--trait);padding:.7rem .9rem;background:var(--carte);color:var(--texte)}
+button{background:var(--bleu);border-color:var(--bleu);color:#061033;font-weight:600;cursor:pointer}
+button.discret{background:none;color:var(--doux);border-color:var(--trait);font-weight:400;font-size:.85rem}
+:focus-visible{outline:2px solid var(--mauve);outline-offset:2px}
+#erreur{color:#ff9bb0}
+main{padding:calc(env(safe-area-inset-top) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 6rem);max-width:70rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}
+.vide{background:var(--carte);border-left:4px solid var(--c,var(--bleu));border-radius:6px 14px 14px 6px;padding:1.25rem;color:var(--doux)}
+#menu{position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;background:var(--carte);border-top:1px solid var(--trait);padding-bottom:env(safe-area-inset-bottom)}
+#menu a{flex:1;text-align:center;padding:.6rem 0;font-size:.7rem;color:var(--doux);text-decoration:none;border-top:3px solid transparent}
+#menu a b{display:block;font-size:1.2rem;font-weight:400}
+#menu a[aria-current]{color:var(--texte);border-color:var(--c)}
+@media(min-width:800px){
+ #menu{top:0;right:auto;width:13rem;flex-direction:column;padding:1.5rem 0;border:0;border-right:1px solid var(--trait)}
+ #menu a{flex:none;display:flex;gap:.75rem;padding:.7rem 1.25rem;font-size:1rem;border:0;border-left:3px solid transparent}
+ #menu a b{font-size:1rem}
+ main{margin-left:13rem;padding:2rem}
+}

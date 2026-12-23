@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Habits</title>
+<meta name="theme-color" content="#090d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="connexion" hidden>
+  <h1>Habits</h1>
+  <label>Courriel<input id="courriel" type="email" autocomplete="username" required></label>
+  <label>Mot de passe<input id="mdp" type="password" autocomplete="current-password" required></label>
+  <button>Se connecter</button>
+  <p id="erreur" role="alert"></p>
+</form>
+<div id="app" hidden>
+  <nav id="menu"></nav>
+  <main>
+    <header><h1 id="titre"></h1><button id="sortir" class="discret">Se déconnecter</button></header>
+    <section id="contenu"></section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>const SECTIONS = [];</script>
+<script src="sections/aujourdhui.js"></script>
+<script src="sections/calendrier.js"></script>
+<script src="sections/examens.js"></script>
+<script src="sections/entrainement.js"></script>
+<script src="sections/budget.js"></script>
+<script src="sections/fichiers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
