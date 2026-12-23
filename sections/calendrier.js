@@ -43,8 +43,9 @@ function champs(choix = f.elements.cours_id.value) {
 f.elements.type.onchange = f.elements.date.onchange = f.elements.cours_id.onchange = () => champs();
 
 
-function ouvrir(e, rappel = charger) {
+function ouvrir(e, rappel = charger, seulement) {
   courant = e; apres = rappel;
+  f.elements.type.innerHTML = Object.entries(TYPES).filter(([k]) => !seulement || seulement.includes(k)).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join('');
   for (const c of ['titre','type','cours','date','debut','fin','jusqu','note']) f.elements[c].value = e[c] || (c === 'type' ? 'cours' : '');
   champs(e.cours_id || '');
   f.querySelector('[value=suppr]').hidden = !e.id;
@@ -141,7 +142,7 @@ function glisser(el) {
   };
 }
 
-window.editer = (e, donnees, rappel) => { liste = donnees; ouvrir(e, rappel); };
+window.editer = (e, donnees, rappel) => { liste = donnees; ouvrir(e, rappel, ['examen','remise']); };
 
 SECTIONS.push({ id:'calendrier', nom:'Calendrier', icone:'▦', couleur:'mauve',
   afficher(z) { zone = document.createElement('div'); z.replaceChildren(zone); charger(); } });
