@@ -1,6 +1,6 @@
 (() => {
 const TYPES = { cours:['Cours','bleu'], rdv:['Rendez-vous','mauve'], quart:['Quart de travail','kaki'],
-  rappel:['Rappel','doux'], examen:['Examen','bourgogne'], remise:['Remise','orange'] };
+  rappel:['Rappel','doux'], examen:['Examen','bourgogne'], remise:['Remise','orange'], outlook:['Outlook','sarcelle'] };
 const H = 48; // pixels par heure
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const jour = s => new Date(s + 'T12:00');
@@ -35,7 +35,7 @@ const lie = e => echeance(e.type) && liste.find(c => c.id === e.cours_id && a_li
 
 function champs(choix = f.elements.cours_id.value) {
   const ex = echeance(f.elements.type.value), date = f.elements.date.value, s = f.elements.cours_id;
-  s.innerHTML = '<option value="">Aucun (soir, fin de semaine…)</option>' + liste.filter(c => c.type === 'cours' && date && a_lieu(c, date))
+  s.innerHTML = '<option value="">Aucun (soir, fin de semaine…)</option>' + liste.filter(c => ['cours','outlook'].includes(c.type) && date && a_lieu(c, date))
     .map(c => `<option value="${c.id}">${net(c.titre)} (${c.debut.slice(0,5)})</option>`).join('');
   s.value = choix; if (s.selectedIndex < 0) s.value = '';
   const lien = ex && s.value !== '';
@@ -47,14 +47,16 @@ f.elements.type.onchange = f.elements.date.onchange = f.elements.cours_id.onchan
 
 function ouvrir(e, rappel = charger, seulement) {
   courant = e; apres = rappel;
-  f.elements.type.innerHTML = Object.entries(TYPES).filter(([k]) => !seulement || seulement.includes(k)).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join('');
+  f.elements.type.innerHTML = Object.entries(TYPES).filter(([k]) => seulement ? seulement.includes(k) : k !== 'outlook' || e.type === k).map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join('');
   for (const c of ['titre','type','cours','date','debut','fin','jusqu','note']) f.elements[c].value = e[c] || (c === 'type' ? 'cours' : '');
   champs(e.cours_id || '');
+  const ro = e.type === 'outlook';
+  for (const c of ['titre','type','cours','date','debut','fin','jusqu','cours_id']) f.elements[c].disabled = ro;
   f.elements.xn.value = '';
   const dit = m => m === 0 ? 'À l’heure' : m % 1440 === 0 ? `${m/1440} j` : m % 60 === 0 ? `${m/60} h` : `${m} min`;
   f.querySelector('.rappels').innerHTML = [...new Set([0, 10, 30, 60, 1440, ...(e.rappels || [])])].sort((a, b) => a - b)
     .map(m => `<label><input type="checkbox" name="r" value="${m}" ${e.rappels?.includes(m) ? 'checked' : ''}> ${dit(m)}</label>`).join('');
-  f.querySelector('[value=suppr]').hidden = !e.id;
+  f.querySelector('[value=suppr]').hidden = !e.id || ro;
   f.querySelector('.err').textContent = '';
   dlg.showModal();
 }
@@ -72,6 +74,11 @@ f.onsubmit = async ev => {
   if (v.xn > 0) v.rappels.push(Math.round(v.xn * v.xu));
   v.rappels = [...new Set(v.rappels)]; delete v.r; delete v.xn; delete v.xu;
   v.cours = v.cours || null; v.note = v.note.trim() || null; v.jusqu = v.jusqu || null;
+  if (courant.type === 'outlook') { // lecture seule : note et rappels (toute la série)
+    const r = await db.from('elements').update({ rappels: v.rappels }).like('ics_uid', courant.ics_uid.split('|')[0] + '|%');
+    if (r.error) return finir(r);
+    return finir(await db.from('elements').update({ note: v.note.trim() || null }).eq('id', courant.id));
+  }
   v.cours_id = echeance(v.type) && v.cours_id || null;
   const c = liste.find(x => x.id === v.cours_id);
   if (c) Object.assign(v, { debut: c.debut, fin: c.fin, cours: c.titre, jusqu: null });
@@ -122,6 +129,8 @@ function blocs(j) {
 }
 
 function glisser(el) {
+  const o = liste.find(x => x.id === el.dataset.id);
+  if (o.type === 'outlook') { el.style.touchAction = 'auto'; el.onclick = ev => ouvrir(liste.find(x => x.id === ev.target.dataset.ex) || o); return; }
   el.onpointerdown = d => {
     const e = liste.find(x => x.id === el.dataset.id), etire = d.target.tagName === 'I';
     const col = el.parentElement, j0 = col.dataset.j, duree = min(e.fin) - min(e.debut);
