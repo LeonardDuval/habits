@@ -73,16 +73,28 @@ function dessiner() {
   const entrees = total(l, 'entree'), depenses = total(l, 'depense');
   const parCat = [...new Set(l.filter(t => t.sens === 'depense').map(t => t.categorie))]
     .map(c => [c || 'Sans catégorie', total(l.filter(t => t.categorie === c), 'depense')]).sort((a, b) => b[1] - a[1]);
-  const serie = [...Array(12)].map((_, i) => { const m = annuel ? moisAn[i] : decaler(mois, i - 11), o = duMois(m); return [m, total(o, 'entree'), total(o, 'depense')]; });
-  const max = Math.max(1, ...serie.flatMap(x => x.slice(1)));
   const nom = (m, options) => midi(m + '-01').toLocaleDateString('fr-CA', options);
-  const barre = (x, v, classe, m) => `<rect class="${classe}" x="${x}" y="${100 - v / max * 96}" width="10" height="${v / max * 96}"><title>${nom(m, { month:'long', year:'numeric' })} : ${argent(v)}</title></rect>`;
+  // barres : [étiquette, description, opérations]
+  let serie;
+  if (annuel) serie = moisAn.map(m => [nom(m, { month:'narrow' }), nom(m, { month:'long', year:'numeric' }), duMois(m)]);
+  else { // semaines du lundi au dimanche, coupées au mois
+    const dernier = new Date(+an, +mois.slice(5), 0).getDate(), bornes = [1];
+    for (let j = 2; j <= dernier; j++) if (midi(`${mois}-${String(j).padStart(2, '0')}`).getDay() === 1) bornes.push(j);
+    serie = bornes.map((debut, i) => {
+      const fin = (bornes[i + 1] || dernier + 1) - 1;
+      const o = l.filter(x => { const j = +(x.le || x.date).slice(8); return j >= debut && j <= fin; });
+      return [debut === fin ? `${debut}` : `${debut}–${fin}`, `${debut} au ${fin} ${nom(mois, { month:'long' })}`, o];
+    });
+  }
+  serie = serie.map(([court, long, o]) => [court, long, total(o, 'entree'), total(o, 'depense')]);
+  const max = Math.max(1, ...serie.flatMap(x => x.slice(2))), pas = 312 / serie.length, large = Math.min(pas / 2 - 2, 22);
+  const barre = (x, v, classe, quand) => `<rect class="${classe}" x="${x}" y="${100 - v / max * 96}" width="${large}" height="${v / max * 96}"><title>${quand} : ${argent(v)}</title></rect>`;
   zone.innerHTML = `<div class="barre"><button data-n="-1" aria-label="Précédent">‹</button><button data-n="1" aria-label="Suivant">›</button><button class="discret" data-vue>${annuel ? 'Voir par mois' : 'Voir par année'}</button><button data-a>+ Ajouter</button></div>
     <h2>${annuel ? 'Année ' + an : nom(mois, { month:'long', year:'numeric' })}</h2>
     <dl class="tuiles"><div><dt>Entrées</dt><dd>${argent(entrees)}</dd></div><div><dt>Dépenses</dt><dd>${argent(depenses)}</dd></div><div><dt>Solde</dt><dd>${argent(entrees - depenses)}</dd></div></dl>
-    <figure class="graph mois"><figcaption>${annuel ? 'Mois par mois' : '12 derniers mois'}<small><span class="vert">■</span> entrées <span class="rouge">■</span> dépenses</small></figcaption>
-      <svg viewBox="0 0 312 100" role="img" aria-label="Entrées et dépenses sur 12 mois">${serie.map(([m, e, d], i) => barre(i * 26 + 2, e, 'e', m) + barre(i * 26 + 13, d, 'd', m)).join('')}</svg>
-      <div>${serie.map(x => `<span>${nom(x[0], { month:'narrow' })}</span>`).join('')}</div></figure>
+    <figure class="graph mois"><figcaption>${annuel ? 'Par mois' : 'Par semaine'}<small><span class="vert">■</span> entrées <span class="rouge">■</span> dépenses</small></figcaption>
+      <svg viewBox="0 0 312 100" role="img" aria-label="Entrées et dépenses">${serie.map(([, q, e, d], i) => barre(i * pas + pas / 2 - large, e, 'e', q) + barre(i * pas + pas / 2, d, 'd', q)).join('')}</svg>
+      <div>${serie.map(x => `<span>${x[0]}</span>`).join('')}</div></figure>
     ${parCat.length ? '<h2>Dépenses par catégorie</h2>' + parCat.map(([c, v]) => `<div class="cat"><span>${net(c)}</span><span>${argent(v)}</span><progress max="${depenses}" value="${v}"></progress></div>`).join('') : ''}
     <h2>Opérations</h2>${l.map(t => `<div class="ligne ${t.sens}" data-id="${t.id}"><div><b>${argent((t.sens === 'entree' ? 1 : -1) * Math.round(t.montant * 100))}</b><small>${net(t.categorie || 'Sans catégorie')}${t.note ? ', ' + net(t.note) : ''} · ${dateLongue(t.le || t.date)}${t.recurrence ? ' 🔁' : ''}</small></div></div>`).join('') || '<p class="vide">Rien pour cette période.</p>'}
     <details class="fiche cats"><summary>Catégories</summary>${cats.map((c, i) => `<div class="duo" data-i="${i}"><span>${net(c)}</span><button class="discret" data-r>Renommer</button><button class="discret" data-s>Supprimer</button></div>`).join('')}<button class="discret" data-c>+ Catégorie</button></details>`;
